@@ -1,4 +1,4 @@
-const CACHE_NAME = 'paralelo38-acores-v2';
+const CACHE_NAME = 'paralelo38-acores-v3';
 const ASSETS = [
   './',
   './index.html',
