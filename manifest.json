@@ -1,0 +1,18 @@
+{
+  "name": "Paralelo 38 · Açores 2026",
+  "short_name": "Paralelo 38",
+  "description": "Guia de viagem interativo para São Miguel, Açores (30 Nov – 4 Dez 2026) — Horários, Percursos GPS (Waze & Google Maps), Meteorologia e Caderno de Bordo.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#081C34",
+  "theme_color": "#0B2545",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

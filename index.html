@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B2545" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Paralelo 38 · Açores 2026</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      --bg: #F1F5F9;
+      --surface: #FFFFFF;
+      --surface-2: #F8FAFC;
+      --text: #0F172A;
+      --text-muted: #475569;
+      --border: #E2E8F0;
+      --navy: #0B2545;
+      --navy-light: #153E75;
+      --teal: #136F63;
+      --teal-soft: #E6F4F1;
+      --gold: #D4AF37;
+      --gold-soft: #FEF9E7;
+      --waze: #33CCFF;
+      --waze-text: #06283D;
+      --gmaps: #1A73E8;
+      --danger: #DC2626;
+      --shadow: 0 4px 14px rgba(11, 37, 69, 0.08);
+      --nav-h: 68px;
+      --header-h: 64px;
+    }
+    [data-theme="dark"] {
+      --bg: #071324;
+      --surface: #0E223D;
+      --surface-2: #142D4F;
+      --text: #F8FAFC;
+      --text-muted: #94A3B8;
+      --border: #1E3A5F;
+      --teal-soft: rgba(19, 111, 99, 0.25);
+      --gold-soft: rgba(212, 175, 55, 0.16);
+      --shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-top: calc(var(--header-h) + env(safe-area-inset-top));
+      padding-bottom: calc(var(--nav-h) + 18px + env(safe-area-inset-bottom));
+      line-height: 1.45;
+    }
+    /* Header */
+    .app-header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: calc(var(--header-h) + env(safe-area-inset-top));
+      padding-top: env(safe-area-inset-top);
+      background: linear-gradient(135deg, #081C34 0%, #0B2545 60%, #136F63 100%);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-left: 14px;
+      padding-right: 14px;
+      z-index: 1000;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand img {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1.5px solid var(--gold);
+    }
+    .brand-title {
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.4px;
+      line-height: 1.15;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: #CBD5E1;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .icon-btn {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: #fff;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.95); }
+
+    /* Quick Accommodation Bar */
+    .accom-banner {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .accom-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .accom-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--teal);
+    }
+    .accom-name {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .accom-btns {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Navigation Buttons (Waze & Google Maps) */
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .nav-pill:active { transform: scale(0.96); }
+    .btn-waze {
+      background: var(--waze);
+      color: var(--waze-text);
+    }
+    .btn-gmaps {
+      background: var(--gmaps);
+      color: #FFFFFF;
+    }
+    .btn-outline {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    /* Container & Views */
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px 14px;
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Day Selector */
+    .day-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .day-tabs::-webkit-scrollbar { display: none; }
+    .day-tab {
+      flex: 0 0 auto;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 13px;
+      text-align: center;
+      cursor: pointer;
+      min-width: 78px;
+      color: var(--text);
+    }
+    .day-tab.active {
+      background: var(--navy);
+      border-color: var(--gold);
+      color: #fff;
+      box-shadow: var(--shadow);
+    }
+    .day-tab .d-num {
+      font-size: 12px;
+      font-weight: 800;
+      display: block;
+    }
+    .day-tab .d-date {
+      font-size: 11px;
+      opacity: 0.85;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+    .day-hero {
+      background: linear-gradient(135deg, #0B2545 0%, #153E75 100%);
+      color: #fff;
+      border: none;
+      position: relative;
+      overflow: hidden;
+    }
+    .day-hero-badge {
+      display: inline-block;
+      background: rgba(212, 175, 55, 0.22);
+      border: 1px solid var(--gold);
+      color: #FDE68A;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 20px;
+      margin-bottom: 6px;
+    }
+    .day-hero h2 {
+      margin: 0 0 4px 0;
+      font-size: 19px;
+      line-height: 1.2;
+    }
+    .day-hero p {
+      margin: 0 0 10px 0;
+      font-size: 13px;
+      color: #CBD5E1;
+    }
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .stat-chip {
+      background: rgba(255,255,255,0.12);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Timeline Items */
+    .timeline-item {
+      display: flex;
+      gap: 11px;
+      padding: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow);
+      transition: opacity 0.2s;
+    }
+    .timeline-item.done {
+      opacity: 0.62;
+    }
+    .timeline-item.done .t-title {
+      text-decoration: line-through;
+    }
+    .check-wrap {
+      padding-top: 2px;
+    }
+    .step-check {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--teal);
+      cursor: pointer;
+    }
+    .t-body { flex: 1; min-width: 0; }
+    .t-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+    .t-time {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--teal);
+      background: var(--teal-soft);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .t-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 2px 0 4px 0;
+    }
+    .t-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0 0 8px 0;
+    }
+    .t-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    /* Info Grid */
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .info-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px;
+      font-size: 12px;
+    }
+    .info-box strong {
+      display: block;
+      color: var(--teal);
+      margin-bottom: 2px;
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+    .note-box {
+      background: var(--gold-soft);
+      border-left: 4px solid var(--gold);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+    }
+
+    /* Map View */
+    #map {
+      width: 100%;
+      height: 52vh;
+      min-height: 330px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      z-index: 1;
+    }
+    .map-filters {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+    }
+    .filter-chip {
+      flex: 0 0 auto;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .filter-chip.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--gold);
+    }
+    .poi-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 9px;
+    }
+
+    /* Weather View */
+    .weather-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .w-temp {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+    [data-theme="dark"] .w-temp { color: #F8FAFC; }
+    .w-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    /* Forms & Settings */
+    .form-group {
+      margin-bottom: 12px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--text-muted);
+    }
+    .form-control {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .form-control:focus {
+      outline: none;
+      border-color: var(--teal);
+    }
+    .btn-primary {
+      background: var(--teal);
+      color: #fff;
+      border: none;
+      padding: 12px 16px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 700;
+      width: 100%;
+      cursor: pointer;
+    }
+    .btn-primary:active { transform: scale(0.98); }
+
+    /* Checklist & Logbook */
+    .chk-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13.5px;
+    }
+    .chk-row:last-child { border-bottom: none; }
+    .progress-bar {
+      height: 8px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 8px 0 12px 0;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--teal);
+      width: 0%;
+      transition: width 0.25s;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 1000;
+      box-shadow: 0 -2px 12px rgba(0,0,0,0.06);
+    }
+    .nav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 6px 2px;
+    }
+    .nav-item .nav-ico { font-size: 20px; }
+    .nav-item.active { color: var(--teal); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: calc(var(--nav-h) + 16px);
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0F172A;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s;
+      z-index: 2000;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin: 14px 0 8px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top App Bar -->
+  <header class="app-header">
+    <div class="brand">
+      <img src="./icon.svg" alt="Paralelo 38" />
+      <div>
+        <div class="brand-title">PARALELO 38 · AÇORES</div>
+        <div class="brand-sub">🧭 São Miguel · 30 Nov – 4 Dez 2026</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="themeToggle" title="Alternar Tema">🌓</button>
+      <button class="icon-btn" onclick="switchTab('settings')" title="Definições Alojamento">⚙️</button>
+    </div>
+  </header>
+
+  <!-- Quick Accommodation Navigation Strip -->
+  <div class="accom-banner">
+    <div class="accom-info">
+      <div class="accom-label">🏡 Base / Alojamento</div>
+      <div class="accom-name" id="bannerAccomName">Quinta da Paz · São Miguel</div>
+    </div>
+    <div class="accom-btns" id="bannerAccomBtns"></div>
+  </div>
+
+  <main class="container">
+
+    <!-- VIEW 1: ROTEIRO & HORÁRIOS -->
+    <section id="view-itinerary" class="view active">
+      <div class="day-tabs" id="dayTabs"></div>
+      <div id="dayContent"></div>
+    </section>
+
+    <!-- VIEW 2: MAPA & GPS (WAZE / GOOGLE MAPS) -->
+    <section id="view-map" class="view">
+      <div class="map-filters" id="mapFilters"></div>
+      <div id="map"></div>
+      <div class="section-title">
+        <span>📍 Pontos de Interesse & Navegação</span>
+        <span style="font-size:11px;color:var(--text-muted);" id="poiCount"></span>
+      </div>
+      <div id="poiList"></div>
+    </section>
+
+    <!-- VIEW 3: METEOROLOGIA & ALERTAS -->
+    <section id="view-weather" class="view">
+      <div class="card" style="background:linear-gradient(135deg,#0B2545,#136F63);color:#fff;border:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div>
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.6px;color:#FDE68A;">CLIMA AÇORIANO · SÃO MIGUEL</div>
+            <h2 style="margin:4px 0;font-size:18px;">Previsão 30 Nov – 4 Dez</h2>
+            <p style="margin:0;font-size:12px;color:#E2E8F0;">Luz solar: <strong>07:50 às 17:30</strong> · Clima dinâmico</p>
+          </div>
+          <button class="nav-pill" style="background:rgba(255,255,255,0.18);color:#fff;" onclick="refreshLiveWeather()">🔄 Atualizar</button>
+        </div>
+        <div id="weatherStatus" style="font-size:11px;margin-top:8px;color:#CBD5E1;">Dados carregados e disponíveis offline.</div>
+      </div>
+
+      <div class="note-box">
+        <strong>💡 Regra de Ouro nos Açores:</strong> "Quatro estações num só dia." Consulte sempre as webcams (SpotAzores) antes de subir à Lagoa do Fogo ou Sete Cidades. Se a maré ajudar melhor no Dia 2, troque Ferraria e Mosteiros de forma flexível.
+      </div>
+
+      <div id="weatherList"></div>
+    </section>
+
+    <!-- VIEW 4: CADERNO DE BORDO & CHECKLIST -->
+    <section id="view-logbook" class="view">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3 style="margin:0;font-size:16px;">✅ Checklist de Viagem</h3>
+          <span id="chkCounter" style="font-size:12px;font-weight:800;color:var(--teal);">0/0</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="chkProgress"></div></div>
+        <div id="checklistContainer"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px 0;font-size:16px;">📞 Contactos & Reservas</h3>
+        <div class="chk-row" style="justify-content:space-between;">
+          <div><strong>🚨 Emergência Nacional</strong><br><span style="font-size:12px;color:var(--text-muted);">Proteção Civil / Saúde / Polícia</span></div>
+          <a href="tel:112" class="nav-pill btn-gmaps">Ligar 112</a>
+        </div>
+        <div class="chk-row" style="justify-content:space-between;">
+          <div><strong>🍲 Restaurante Tony's (Furnas)</strong><br><span style="font-size:12px;color:var(--text-muted);">Cozido das Furnas · 2º Turno 14h30</span></div>
+          <a href="tel:+351296584290" class="nav-pill btn-outline">296 584 290</a>
+        </div>
+        <div class="form-group" style="margin-top:10px;">
+          <label>Notas de Reservas (Voos TAP, Viatura 9 Lugares, Terra Nostra, Caldeira Velha)</label>
+          <textarea id="bookingNotes" class="form-control" rows="4" placeholder="Insira aqui códigos de reserva, matrícula da carrinha de 9 lugares, etc..."></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px 0;font-size:16px;">💶 Fundo Comum (Grupo 9 Pessoas)</h3>
+        <div style="display:flex;gap:6px;margin-bottom:8px;">
+          <input type="text" id="expDesc" class="form-control" placeholder="Ex: Combustível / Cozido" style="flex:2;" />
+          <input type="number" id="expVal" class="form-control" placeholder="€" step="0.01" style="flex:1;" />
+          <button class="nav-pill btn-gmaps" onclick="addExpense()">+ Add</button>
+        </div>
+        <div id="expenseList"></div>
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-size:13px;">
+          <span>Total: <strong id="expTotal">0.00 €</strong></span>
+          <span>Por pessoa (9): <strong id="expPerPerson" style="color:var(--teal);">0.00 €</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: DEFINIÇÕES (ALOJAMENTO QUINTA DA PAZ & COORDENADAS) -->
+    <section id="view-settings" class="view">
+      <div class="card">
+        <h3 style="margin:0 0 4px 0;font-size:17px;">⚙️ Configuração do Alojamento</h3>
+        <p style="margin:0 0 12px 0;font-size:12.5px;color:var(--text-muted);">
+          Defina ou ajuste a morada e as coordenadas GPS exatas da <strong>Quinta da Paz</strong>. Estas coordenadas serão usadas nos botões de navegação rápida (Waze e Google Maps) e como ponto de partida/chegada no mapa.
+        </p>
+
+        <div class="form-group">
+          <label>Nome do Alojamento</label>
+          <input type="text" id="setAccomName" class="form-control" placeholder="Ex: Quinta da Paz" />
+        </div>
+
+        <div class="form-group">
+          <label>Morada Completa</label>
+          <input type="text" id="setAccomAddress" class="form-control" placeholder="Ex: Quinta da Paz, Ponta Delgada, São Miguel, Açores" />
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="form-group">
+            <label>Latitude (GPS)</label>
+            <input type="number" id="setAccomLat" class="form-control" step="0.000001" placeholder="37.752800" />
+          </div>
+          <div class="form-group">
+            <label>Longitude (GPS)</label>
+            <input type="number" id="setAccomLng" class="form-control" step="0.000001" placeholder="-25.676500" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Colar Coordenadas Diretas (ex: 37.7528, -25.6765 ou link Google Maps)</label>
+          <input type="text" id="setQuickCoords" class="form-control" placeholder="Cole aqui '37.7528, -25.6765' para preencher automático" oninput="parseQuickCoords(this.value)" />
+        </div>
+
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <button type="button" class="nav-pill btn-outline" style="flex:1;padding:10px;" onclick="useCurrentGPS()">📍 Usar Minha Localização Atual</button>
+          <button type="button" class="nav-pill btn-outline" style="flex:1;padding:10px;" onclick="searchAccomOnMap()">🔍 Testar no Mapa</button>
+        </div>
+
+        <button type="button" class="btn-primary" onclick="saveAccomSettings()">💾 Guardar Configuração do Alojamento</button>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 6px 0;font-size:15px;">🧭 Preferência de Navegação</h3>
+        <p style="margin:0 0 10px 0;font-size:12.5px;color:var(--text-muted);">
+          Todos os pontos do roteiro incluem botões diretos para <strong>Waze</strong> (via coordenadas exatas <code>ll=lat,lng&navigate=yes</code>) e <strong>Google Maps</strong>.
+        </p>
+        <div style="display:flex;gap:8px;" id="settingsNavTest"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 6px 0;font-size:15px;">🔄 Gestão de Dados Locais</h3>
+        <p style="margin:0 0 10px 0;font-size:12px;color:var(--text-muted);">Os dados ficam guardados no telemóvel mesmo sem internet.</p>
+        <button type="button" class="nav-pill btn-outline" style="color:var(--danger);border-color:var(--danger);" onclick="resetAllData()">Repor Dados de Origem</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-tab="itinerary" onclick="switchTab('itinerary')">
+      <span class="nav-ico">🗓️</span>
+      <span>Roteiro</span>
+    </button>
+    <button class="nav-item" data-tab="map" onclick="switchTab('map')">
+      <span class="nav-ico">🗺️</span>
+      <span>Mapa & Waze</span>
+    </button>
+    <button class="nav-item" data-tab="weather" onclick="switchTab('weather')">
+      <span class="nav-ico">🌦️</span>
+      <span>Clima</span>
+    </button>
+    <button class="nav-item" data-tab="logbook" onclick="switchTab('logbook')">
+      <span class="nav-ico">📓</span>
+      <span>Bordo</span>
+    </button>
+    <button class="nav-item" data-tab="settings" onclick="switchTab('settings')">
+      <span class="nav-ico">⚙️</span>
+      <span>Definições</span>
+    </button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    // Pre-extracted KML/KMZ route polylines for São Miguel
+    const KML_ROUTES = {"Dia 1":[[37.74971,-25.71019],[37.74536,-25.7005],[37.74685,-25.69696],[37.7428,-25.68925],[37.74061,-25.68665],[37.73703,-25.68274],[37.73495,-25.68283],[37.73474,-25.68293],[37.73461,-25.68254],[37.73479,-25.68096],[37.73753,-25.67087],[37.73898,-25.66811],[37.73993,-25.66482],[37.74001,-25.66255],[37.74173,-25.65848],[37.74159,-25.65483],[37.74284,-25.65035],[37.74622,-25.64577],[37.74662,-25.64538],[37.74764,-25.6466],[37.74816,-25.64516],[37.74893,-25.64753],[37.75307,-25.65375],[37.75641,-25.66665],[37.75568,-25.67535],[37.7477,-25.68823],[37.74689,-25.696],[37.7465,-25.69934],[37.74601,-25.70049],[37.74764,-25.70403],[37.74762,-25.70441],[37.75128,-25.71155],[37.75332,-25.71512],[37.75478,-25.71848],[37.75937,-25.72479],[37.75906,-25.72759],[37.76005,-25.72726],[37.76272,-25.72881],[37.76894,-25.7376],[37.77061,-25.74086],[37.78166,-25.75852],[37.78753,-25.77012],[37.79169,-25.77201],[37.79382,-25.77433],[37.7979,-25.7789],[37.80127,-25.78232],[37.80401,-25.78491],[37.8046,-25.787],[37.80571,-25.78941],[37.80508,-25.79062],[37.80501,-25.79296],[37.8054,-25.79656],[37.80905,-25.80068],[37.81104,-25.80601],[37.81197,-25.80548],[37.81216,-25.80629],[37.81225,-25.80851],[37.81427,-25.81141],[37.81593,-25.81458],[37.81949,-25.81474],[37.81938,-25.81643],[37.82326,-25.81961],[37.82362,-25.82024],[37.82336,-25.82164],[37.82483,-25.82186],[37.82475,-25.82282],[37.8256,-25.82334],[37.82631,-25.82249],[37.82719,-25.82507],[37.82881,-25.8258],[37.8285,-25.82756],[37.82974,-25.82924],[37.83138,-25.83182],[37.83281,-25.83161],[37.83405,-25.83207],[37.83529,-25.83345],[37.83701,-25.83241],[37.83815,-25.83195],[37.83901,-25.83143],[37.83879,-25.83285],[37.84293,-25.8337],[37.8436,-25.83293],[37.84388,-25.83467],[37.84557,-25.8365],[37.84654,-25.83614],[37.84726,-25.83992],[37.84961,-25.84335],[37.8576,-25.84675],[37.85824,-25.84748],[37.85789,-25.85043],[37.85814,-25.84811],[37.85826,-25.84672],[37.85316,-25.84478],[37.85639,-25.84235],[37.85782,-25.84173],[37.85938,-25.8413],[37.85968,-25.83911],[37.86033,-25.83727],[37.86108,-25.83499],[37.86219,-25.83181],[37.86943,-25.83814],[37.87025,-25.83883],[37.87069,-25.83834],[37.87208,-25.83663],[37.87383,-25.83219],[37.87501,-25.83018],[37.87438,-25.82578],[37.87586,-25.82555],[37.87842,-25.82548],[37.87963,-25.82533],[37.8803,-25.82487],[37.88156,-25.82465],[37.88269,-25.82466],[37.8843,-25.8228],[37.88554,-25.82239],[37.88608,-25.82243],[37.88636,-25.82127],[37.88732,-25.82196],[37.88878,-25.81991],[37.88809,-25.82221],[37.88833,-25.82363],[37.88951,-25.8225],[37.88876,-25.82177],[37.88875,-25.81986],[37.88725,-25.82206],[37.8863,-25.82136],[37.88605,-25.82238],[37.88549,-25.82247],[37.88422,-25.82286],[37.88261,-25.82471],[37.88149,-25.82467],[37.88018,-25.82481],[37.87961,-25.82541],[37.87833,-25.82541],[37.87729,-25.82527],[37.87554,-25.82563],[37.87402,-25.82698],[37.87496,-25.83055],[37.87332,-25.83297],[37.87117,-25.83701],[37.87054,-25.83894],[37.86983,-25.83867],[37.86243,-25.83188],[37.861,-25.83437],[37.86041,-25.83716],[37.85975,-25.83897],[37.85945,-25.84109],[37.85822,-25.84154],[37.85672,-25.84206],[37.85487,-25.84211],[37.85399,-25.83993],[37.85218,-25.84025],[37.84738,-25.83733],[37.84611,-25.83666],[37.84442,-25.83601],[37.84391,-25.83332],[37.84309,-25.83338],[37.84022,-25.83425],[37.83909,-25.8318],[37.83877,-25.83136],[37.83761,-25.83263],[37.83624,-25.83313],[37.83485,-25.83286],[37.83337,-25.83224],[37.83193,-25.83191],[37.8299,-25.82931],[37.82848,-25.82912],[37.82888,-25.82707],[37.82745,-25.8256],[37.82639,-25.82387],[37.82608,-25.82216],[37.82498,-25.82324],[37.82501,-25.82225],[37.82434,-25.82218],[37.8231,-25.82086],[37.8235,-25.81963],[37.8198,-25.81742],[37.8197,-25.81497],[37.81818,-25.81589],[37.81474,-25.81232],[37.81273,-25.80911],[37.81182,-25.80678],[37.81222,-25.8055],[37.81124,-25.80603],[37.81062,-25.80355],[37.80691,-25.79778],[37.80518,-25.79384],[37.80502,-25.791],[37.80565,-25.78975],[37.80503,-25.78798],[37.80422,-25.78591],[37.80232,-25.78285],[37.79947,-25.77989],[37.79514,-25.77627],[37.79212,-25.77327],[37.78887,-25.77116],[37.78667,-25.76792],[37.77212,-25.74104],[37.76911,-25.73789],[37.76295,-25.72892],[37.76024,-25.72729],[37.75908,-25.72764],[37.75941,-25.72491],[37.75597,-25.72039],[37.75334,-25.71531],[37.75148,-25.71233],[37.7475,-25.70447],[37.74708,-25.70371],[37.74418,-25.69625],[37.74406,-25.6961],[37.74325,-25.69489],[37.73993,-25.68778],[37.73738,-25.68267],[37.73682,-25.6825],[37.73489,-25.6829],[37.73458,-25.68274],[37.73469,-25.68246],[37.73475,-25.67651],[37.73803,-25.66947],[37.74052,-25.66984],[37.73972,-25.66843]],"Dia 2":[[37.73972,-25.66843],[37.74307,-25.67028],[37.7414,-25.67858],[37.74208,-25.68346],[37.74216,-25.68343],[37.7422,-25.68355],[37.74242,-25.68719],[37.74252,-25.68852],[37.74254,-25.68888],[37.74286,-25.69054],[37.74428,-25.69557],[37.74551,-25.69874],[37.7461,-25.70076],[37.74763,-25.70402],[37.7477,-25.70434],[37.74908,-25.707],[37.75148,-25.71233],[37.75324,-25.71478],[37.75402,-25.7174],[37.75756,-25.72291],[37.75938,-25.72582],[37.75906,-25.72759],[37.75949,-25.72752],[37.76072,-25.72755],[37.76323,-25.72842],[37.76397,-25.72735],[37.77148,-25.7282],[37.77673,-25.7302],[37.77815,-25.73111],[37.77863,-25.73107],[37.78192,-25.73189],[37.78666,-25.73281],[37.7927,-25.73413],[37.79525,-25.73431],[37.80013,-25.73339],[37.8027,-25.73305],[37.80623,-25.73418],[37.8101,-25.7346],[37.81003,-25.73388],[37.81097,-25.73346],[37.81332,-25.73348],[37.81496,-25.73464],[37.81546,-25.73401],[37.81728,-25.73466],[37.82061,-25.73544],[37.8229,-25.73555],[37.82319,-25.73656],[37.82475,-25.7367],[37.82538,-25.73893],[37.82615,-25.74161],[37.82963,-25.74551],[37.82974,-25.75106],[37.83153,-25.75287],[37.83279,-25.7544],[37.83402,-25.75488],[37.83472,-25.75798],[37.83494,-25.76157],[37.83723,-25.76406],[37.83771,-25.76506],[37.83828,-25.7659],[37.8391,-25.76673],[37.83785,-25.76835],[37.83817,-25.77024],[37.83832,-25.77337],[37.83797,-25.77551],[37.83713,-25.77869],[37.83666,-25.7821],[37.83665,-25.78422],[37.83692,-25.78463],[37.83701,-25.78527],[37.83852,-25.78815],[37.83897,-25.79032],[37.83925,-25.79317],[37.83911,-25.79489],[37.83854,-25.79205],[37.83748,-25.79132],[37.83664,-25.79105],[37.83689,-25.79012],[37.83684,-25.78772],[37.83602,-25.78484],[37.83639,-25.78453],[37.83666,-25.7846],[37.83682,-25.78454],[37.8391,-25.7803],[37.84178,-25.77531],[37.84317,-25.77264],[37.84456,-25.76993],[37.8468,-25.76845],[37.84821,-25.76821],[37.85193,-25.77037],[37.85398,-25.77369],[37.85138,-25.77756],[37.84991,-25.77818],[37.85085,-25.77809],[37.85322,-25.7776],[37.8531,-25.77795],[37.84959,-25.78084],[37.85027,-25.7807],[37.85083,-25.78077],[37.85155,-25.78178],[37.8508,-25.7821],[37.85158,-25.78279],[37.85263,-25.78343],[37.85332,-25.78354],[37.85454,-25.78439],[37.85496,-25.78841],[37.85923,-25.79195],[37.86195,-25.79329],[37.86173,-25.79352],[37.85829,-25.79174],[37.8553,-25.78768],[37.85438,-25.78431],[37.8532,-25.78338],[37.85225,-25.78341],[37.85148,-25.78269],[37.85092,-25.78175],[37.85163,-25.7817],[37.8507,-25.78071],[37.85006,-25.7808],[37.84966,-25.7806],[37.85325,-25.77777],[37.85309,-25.77756],[37.85007,-25.77844],[37.84993,-25.77814],[37.85332,-25.77635],[37.8538,-25.7734],[37.85093,-25.76929],[37.84767,-25.76823],[37.84613,-25.76865],[37.84439,-25.77026],[37.84257,-25.77319],[37.84142,-25.77681],[37.83769,-25.78171],[37.83695,-25.78471],[37.83692,-25.78497],[37.83665,-25.78489],[37.83634,-25.7839],[37.83549,-25.78121],[37.83495,-25.781],[37.83559,-25.77919],[37.83474,-25.7793],[37.83395,-25.77846],[37.83327,-25.77966],[37.83273,-25.77951],[37.83203,-25.77932],[37.83024,-25.77758],[37.82895,-25.77961],[37.82709,-25.77961],[37.82642,-25.78013],[37.82244,-25.77933],[37.81797,-25.77785],[37.81706,-25.77604],[37.81377,-25.77196],[37.81146,-25.76996],[37.80529,-25.76782],[37.80158,-25.76771],[37.79922,-25.7685],[37.79757,-25.77026],[37.79598,-25.76918],[37.79425,-25.76961],[37.79202,-25.77051],[37.7876,-25.76975],[37.77799,-25.75309],[37.77212,-25.74104],[37.76942,-25.73855],[37.76618,-25.73315],[37.76155,-25.72839],[37.76024,-25.72729],[37.75918,-25.72775],[37.75909,-25.72721],[37.75924,-25.72461],[37.75478,-25.71848],[37.75336,-25.71576],[37.75175,-25.71286],[37.75042,-25.70927],[37.74747,-25.70439],[37.74717,-25.70384],[37.74545,-25.69876],[37.74618,-25.69882],[37.74644,-25.69322],[37.7481,-25.68625],[37.7494,-25.6832],[37.75593,-25.6747],[37.75644,-25.66716],[37.75539,-25.66461],[37.75497,-25.66521],[37.75803,-25.66451],[37.75808,-25.66424],[37.75849,-25.66112],[37.75934,-25.65953],[37.76034,-25.65946],[37.76148,-25.65577],[37.76133,-25.6553],[37.76221,-25.65222],[37.76365,-25.65066],[37.76336,-25.64636],[37.76353,-25.64316],[37.7641,-25.64142],[37.7631,-25.64503],[37.76383,-25.65041],[37.76381,-25.65084],[37.76317,-25.65092],[37.76169,-25.65481],[37.76179,-25.65557],[37.76158,-25.65578],[37.76131,-25.65553],[37.75757,-25.65526],[37.75452,-25.6585],[37.75267,-25.65844],[37.75247,-25.65847],[37.75238,-25.65838],[37.75069,-25.65836],[37.75056,-25.65815],[37.74613,-25.6569],[37.74248,-25.6569],[37.74156,-25.65939],[37.74002,-25.66332],[37.73903,-25.66816],[37.73973,-25.67113],[37.74054,-25.6698],[37.73972,-25.66843]],"Dia 3":[[37.73972,-25.66843],[37.7466,-25.66999],[37.74671,-25.66723],[37.74761,-25.66645],[37.74909,-25.66189],[37.75062,-25.65829],[37.75054,-25.65799],[37.75096,-25.65754],[37.75194,-25.65383],[37.75125,-25.65195],[37.74744,-25.64547],[37.74736,-25.6439],[37.75173,-25.63532],[37.75831,-25.62662],[37.75884,-25.61934],[37.75779,-25.60557],[37.75718,-25.60381],[37.75656,-25.59756],[37.75274,-25.58418],[37.75214,-25.57257],[37.75119,-25.56509],[37.74747,-25.56023],[37.74552,-25.55534],[37.74327,-25.55163],[37.74144,-25.54968],[37.74095,-25.54988],[37.74097,-25.55089],[37.74416,-25.54809],[37.74645,-25.54472],[37.74871,-25.54162],[37.74882,-25.54073],[37.74764,-25.53977],[37.74599,-25.53763],[37.74792,-25.53674],[37.74885,-25.53549],[37.74815,-25.53177],[37.74914,-25.52961],[37.7517,-25.52667],[37.75177,-25.52377],[37.75377,-25.5247],[37.7551,-25.52584],[37.75593,-25.5256],[37.75984,-25.52184],[37.76058,-25.51807],[37.76196,-25.51555],[37.76427,-25.51298],[37.76333,-25.51305],[37.76404,-25.51038],[37.76505,-25.50967],[37.76616,-25.50886],[37.76462,-25.50579],[37.76475,-25.50552],[37.76582,-25.5059],[37.76572,-25.50557],[37.76504,-25.50513],[37.7651,-25.50493],[37.7657,-25.50513],[37.76677,-25.50338],[37.76762,-25.50222],[37.76755,-25.50145],[37.76685,-25.50241],[37.76551,-25.50261],[37.76382,-25.50074],[37.76347,-25.49898],[37.76449,-25.49674],[37.76505,-25.49582],[37.76385,-25.49508],[37.76331,-25.49342],[37.76259,-25.49206],[37.76429,-25.49395],[37.76728,-25.496],[37.76977,-25.49535],[37.76987,-25.49311],[37.7691,-25.4896],[37.7698,-25.48792],[37.76997,-25.4881],[37.76967,-25.48898],[37.77093,-25.49114],[37.77134,-25.49353],[37.77296,-25.49428],[37.77408,-25.49469],[37.77624,-25.49705],[37.77522,-25.49746],[37.77657,-25.49755],[37.77788,-25.49579],[37.77789,-25.49485],[37.77695,-25.49501],[37.77587,-25.49461],[37.77587,-25.49426],[37.7773,-25.49398],[37.77916,-25.49401],[37.78203,-25.49468],[37.78098,-25.49516],[37.7814,-25.49604],[37.78214,-25.4967],[37.78126,-25.49751],[37.78291,-25.49842],[37.78367,-25.49963],[37.78285,-25.49895],[37.78329,-25.49987],[37.78505,-25.49992],[37.78596,-25.49953],[37.78438,-25.50089],[37.7853,-25.50085],[37.787,-25.49981],[37.79019,-25.50063],[37.78971,-25.5015],[37.79,-25.50217],[37.79268,-25.50149],[37.79572,-25.50217],[37.79869,-25.50123],[37.80137,-25.50341],[37.80219,-25.50453],[37.80391,-25.5069],[37.80944,-25.51209],[37.80891,-25.51457],[37.80795,-25.52116],[37.80772,-25.52201],[37.80761,-25.52211],[37.80618,-25.52511],[37.80487,-25.53154],[37.80539,-25.53338],[37.80547,-25.53367],[37.80594,-25.53585],[37.80718,-25.54164],[37.80668,-25.54473],[37.80684,-25.5453],[37.80574,-25.5478],[37.79963,-25.56131],[37.79972,-25.56451],[37.80429,-25.56671],[37.8097,-25.56704],[37.81164,-25.55722],[37.81538,-25.54437],[37.81578,-25.53821],[37.81599,-25.53775],[37.81802,-25.53693],[37.81898,-25.53869],[37.81887,-25.5417],[37.81901,-25.53795],[37.81868,-25.53487],[37.81904,-25.5318],[37.81903,-25.53158],[37.81925,-25.5313],[37.82077,-25.52799],[37.8208,-25.52789],[37.82241,-25.52449],[37.82167,-25.52172],[37.82224,-25.51986],[37.82368,-25.51777],[37.82494,-25.51527],[37.82489,-25.51512],[37.82492,-25.51498],[37.82604,-25.51089],[37.82506,-25.50386],[37.81974,-25.49788],[37.81928,-25.4936],[37.81935,-25.49347],[37.82014,-25.49064],[37.8221,-25.48212],[37.82296,-25.47],[37.82212,-25.46578],[37.82257,-25.46303],[37.82289,-25.46261],[37.82212,-25.46578],[37.82282,-25.46956],[37.82216,-25.48179],[37.82014,-25.49064],[37.81942,-25.49446],[37.81856,-25.49659],[37.81275,-25.50365],[37.81019,-25.51075],[37.80952,-25.51274],[37.80882,-25.51881],[37.80774,-25.52184],[37.80768,-25.52206],[37.80657,-25.52412],[37.80497,-25.52942],[37.80533,-25.53335],[37.80547,-25.53348],[37.80573,-25.53501],[37.80652,-25.53792],[37.80702,-25.54331],[37.80669,-25.54494],[37.8066,-25.54574],[37.80616,-25.54559],[37.80566,-25.54534],[37.8036,-25.54652],[37.79966,-25.5506],[37.79445,-25.55279],[37.78905,-25.56236],[37.7847,-25.56936],[37.77839,-25.57615],[37.77366,-25.57791],[37.76775,-25.57886],[37.76048,-25.57939],[37.75665,-25.58085],[37.75399,-25.58271],[37.75331,-25.58437],[37.75332,-25.58557],[37.7563,-25.59563],[37.75764,-25.60504],[37.75893,-25.61159],[37.75853,-25.62605],[37.75336,-25.63372],[37.74866,-25.64082],[37.74753,-25.64374],[37.74759,-25.64494],[37.74848,-25.64543],[37.74767,-25.64668],[37.74676,-25.64634],[37.74428,-25.64943],[37.74248,-25.65111],[37.74204,-25.6538],[37.74154,-25.65738],[37.7413,-25.65996],[37.74007,-25.66399],[37.73903,-25.66816],[37.74022,-25.67054],[37.74054,-25.6698],[37.73972,-25.66843]],"Dia 4":[[37.73972,-25.66843],[37.74725,-25.66674],[37.75054,-25.65848],[37.751,-25.65744],[37.74823,-25.64659],[37.75173,-25.63532],[37.7584,-25.62213],[37.76027,-25.62006],[37.76611,-25.61328],[37.77328,-25.61086],[37.78186,-25.60754],[37.78479,-25.60643],[37.79015,-25.59635],[37.79337,-25.58336],[37.79756,-25.57147],[37.80616,-25.54559],[37.80691,-25.54376],[37.80527,-25.53378],[37.8052,-25.5334],[37.80737,-25.52194],[37.80889,-25.51814],[37.81331,-25.50253],[37.81969,-25.49249],[37.82306,-25.47057],[37.82227,-25.46244],[37.81821,-25.45509],[37.81455,-25.45252],[37.81737,-25.44902],[37.81577,-25.44497],[37.81729,-25.44003],[37.81522,-25.43546],[37.8142,-25.42693],[37.81659,-25.42236],[37.81723,-25.41617],[37.81731,-25.41002],[37.81799,-25.4043],[37.81672,-25.4019],[37.81458,-25.40091],[37.81642,-25.39943],[37.81822,-25.39384],[37.81723,-25.35894],[37.83398,-25.33462],[37.83776,-25.29431],[37.8499,-25.27764],[37.84678,-25.26538],[37.84657,-25.26597],[37.84649,-25.26707],[37.84489,-25.26874],[37.84172,-25.26698],[37.84457,-25.2684],[37.8465,-25.26714],[37.8464,-25.2658],[37.84491,-25.25125],[37.84272,-25.2348],[37.84576,-25.20448],[37.84731,-25.17386],[37.84192,-25.15996],[37.84211,-25.15648],[37.84194,-25.15557],[37.83892,-25.155],[37.83625,-25.15636],[37.83449,-25.1554],[37.83702,-25.15389],[37.83878,-25.1517],[37.83846,-25.14847],[37.83375,-25.14758],[37.83204,-25.14822],[37.83014,-25.14648],[37.82772,-25.14386],[37.82474,-25.14074],[37.8205,-25.14223],[37.81944,-25.14158],[37.81209,-25.14131],[37.80636,-25.14753],[37.80549,-25.14613],[37.80383,-25.14688],[37.80201,-25.14791],[37.80074,-25.14695],[37.7965,-25.14737],[37.79525,-25.14984],[37.79424,-25.15173],[37.79348,-25.1534],[37.79189,-25.15495],[37.79022,-25.15704],[37.79074,-25.1535],[37.79109,-25.14981],[37.79088,-25.14816],[37.78966,-25.14849],[37.78815,-25.14684],[37.78688,-25.15028],[37.78619,-25.14982],[37.78458,-25.15086],[37.78228,-25.15157],[37.78132,-25.15494],[37.78079,-25.1553],[37.77943,-25.15314],[37.77943,-25.15151],[37.77986,-25.14967],[37.78001,-25.14761],[37.78021,-25.14494],[37.77562,-25.14567],[37.77474,-25.14737],[37.77232,-25.14859],[37.77252,-25.15216],[37.77227,-25.15421],[37.77185,-25.15703],[37.76955,-25.1542],[37.76802,-25.15635],[37.7653,-25.1587],[37.76776,-25.16525],[37.76743,-25.16986],[37.76954,-25.17458],[37.77248,-25.1802],[37.77375,-25.18383],[37.77558,-25.1863],[37.77254,-25.1882],[37.77231,-25.19239],[37.76976,-25.19405],[37.76819,-25.19611],[37.76915,-25.20104],[37.76696,-25.20239],[37.76572,-25.20605],[37.7649,-25.21119],[37.76125,-25.21384],[37.7588,-25.21473],[37.75655,-25.21568],[37.7559,-25.21763],[37.75399,-25.22091],[37.75603,-25.21918],[37.75942,-25.22043],[37.75799,-25.22905],[37.75624,-25.23226],[37.7551,-25.23504],[37.75249,-25.23442],[37.75092,-25.23455],[37.748,-25.2412],[37.75011,-25.23954],[37.75029,-25.24332],[37.74746,-25.24952],[37.74944,-25.25222],[37.7499,-25.25286],[37.75124,-25.25675],[37.74935,-25.25799],[37.74846,-25.26009],[37.74973,-25.26259],[37.75083,-25.26546],[37.74877,-25.26481],[37.74926,-25.26903],[37.74852,-25.27357],[37.74985,-25.27595],[37.75085,-25.27898],[37.75496,-25.28008],[37.75379,-25.28264],[37.75531,-25.28668],[37.75438,-25.28779],[37.75811,-25.2869],[37.76066,-25.28645],[37.76274,-25.2865],[37.76391,-25.28823],[37.7671,-25.28825],[37.77051,-25.2952],[37.7712,-25.29683],[37.77332,-25.30092],[37.77064,-25.30381],[37.77224,-25.31082],[37.77576,-25.31434],[37.77037,-25.31768],[37.7717,-25.31553],[37.77304,-25.3125],[37.77541,-25.30989],[37.77842,-25.30889],[37.77881,-25.30497],[37.78073,-25.30793],[37.78114,-25.31472],[37.78108,-25.31737],[37.78083,-25.32446],[37.78039,-25.33189],[37.77834,-25.33714],[37.77396,-25.33526],[37.77424,-25.33627],[37.77904,-25.33781],[37.78382,-25.34937],[37.78892,-25.36569],[37.78805,-25.37248],[37.78598,-25.37718],[37.78334,-25.38414],[37.78308,-25.38801],[37.78221,-25.39181],[37.77736,-25.38813],[37.76771,-25.38734],[37.76349,-25.39442],[37.75812,-25.40356],[37.74322,-25.39968],[37.73339,-25.39927],[37.7303,-25.4013],[37.72722,-25.40286],[37.72773,-25.40671],[37.72546,-25.41149],[37.72463,-25.41355],[37.72378,-25.42914],[37.72107,-25.44129],[37.7208,-25.442],[37.72292,-25.44914],[37.72477,-25.46175],[37.72075,-25.47585],[37.72414,-25.4915],[37.71889,-25.50272],[37.72536,-25.51179],[37.72673,-25.5308],[37.74207,-25.55015],[37.74774,-25.56066],[37.75211,-25.57459],[37.75737,-25.60419],[37.75803,-25.62763],[37.74789,-25.6426],[37.74851,-25.64548],[37.7464,-25.64638],[37.74222,-25.65318],[37.74089,-25.66071],[37.73843,-25.66989],[37.73972,-25.66843]]};
+
+    // Default Accommodation: Quinta da Paz (São Miguel)
+    const DEFAULT_ACCOM = {
+      name: "Quinta da Paz",
+      address: "Quinta da Paz, Ponta Delgada, Ilha de São Miguel, Açores",
+      lat: 37.75280,
+      lng: -25.67650
+    };
+
+    // 5-Day Itinerary starting tomorrow (30 Nov 2026 to 4 Dec 2026)
+    const TRIP_DAYS = [
+      {
+        id: 1,
+        shortTitle: "Dia 1",
+        dateLabel: "30 Nov",
+        fullDate: "Segunda, 30 de Novembro de 2026",
+        title: "A Rota do Atlântico",
+        subtitle: "Ferraria e Mosteiros ao Pôr do Sol",
+        distance: "75 km",
+        driveTime: "1h 50m",
+        color: "#1A73E8",
+        clothing: "Roupa confortável, fato de banho, toalha escura e sapatos de água/antiderrapantes.",
+        climate: "Manhã fresca, tarde amena. Levar corta-vento.",
+        groupNote: "Consultar a tabela de marés de Ponta Delgada. Se a maré cooperar melhor no Dia 2, Ferraria e Mosteiros podem ser trocados de forma flexível. Pôr do sol nos Mosteiros por volta das 17h30.",
+        steps: [
+          {
+            id: "d1s1",
+            time: "08:30 – 09:30",
+            title: "Aeroporto de Ponta Delgada (PDL)",
+            desc: "Chegada a São Miguel e levantamento da viatura de 9 lugares. Fotografar exterior, quilometragem e combustível.",
+            lat: 37.74971,
+            lng: -25.71019
+          },
+          {
+            id: "d1s2",
+            time: "09:30 – 12:30",
+            title: "Alojamento (Quinta da Paz) & Centro Histórico",
+            desc: "Check-in / depósito de bagagens no alojamento e passeio a pé pelo Centro Histórico de Ponta Delgada, Portas da Cidade e Marina.",
+            isAccommodation: true,
+            lat: 37.75280,
+            lng: -25.67650
+          },
+          {
+            id: "d1s3",
+            time: "12:30 – 14:00",
+            title: "Almoço em Ponta Delgada",
+            desc: "Primeira refeição açoriana na zona histórica ou Marina antes de seguir para oeste.",
+            lat: 37.73964,
+            lng: -25.66675
+          },
+          {
+            id: "d1s4",
+            time: "14:00 – 15:00",
+            title: "Viagem pela Costa Sul até Ginetes",
+            desc: "Percurso panorâmico pela costa sul (Relva, Feteiras, Candelária) rumo ao extremo oeste da ilha.",
+            lat: 37.81993,
+            lng: -25.73584
+          },
+          {
+            id: "d1s5",
+            time: "15:00 – 16:30",
+            title: "Ponta da Ferraria (Banhos Termais)",
+            desc: "Piscina oceânica natural onde nascentes vulcânicas aquecem a água do Atlântico (ideal na maré intermédia/baixa).",
+            lat: 37.85852,
+            lng: -25.85066
+          },
+          {
+            id: "d1s6",
+            time: "16:30 – 17:45",
+            title: "Mosteiros (Pôr do Sol junto aos Ilhéus)",
+            desc: "Visita à praia de areia preta basáltica e observação de um dos mais emblemáticos pores do sol dos Açores (17h30).",
+            lat: 37.88845,
+            lng: -25.82365
+          },
+          {
+            id: "d1s7",
+            time: "17:45",
+            title: "Regresso ao Alojamento",
+            desc: "Regresso à Quinta da Paz, jantar e descanso.",
+            isAccommodation: true,
+            lat: 37.75280,
+            lng: -25.67650
+          }
+        ]
+      },
+      {
+        id: 2,
+        shortTitle: "Dia 2",
+        dateLabel: "1 Dez",
+        fullDate: "Terça, 1 de Dezembro de 2026",
+        title: "O Reino das Sete Cidades",
+        subtitle: "Lagoas, Cumeeiras e Plantação de Ananases",
+        distance: "63 km",
+        driveTime: "1h 40m",
+        color: "#136F63",
+        clothing: "Roupa confortável em camadas e calçado aderente para pequenas caminhadas.",
+        climate: "Altitude sujeita a nevoeiro e chuva rápida. Casaco impermeável indispensável.",
+        groupNote: "Dica do Dia: Subir cedo para evitar o fluxo de veículos na Vista do Rei e aproveitar as abertas de visibilidade na caldeira.",
+        steps: [
+          {
+            id: "d2s1",
+            time: "09:00",
+            title: "Saída pela Rota das Cumeeiras",
+            desc: "Partida do alojamento em direção à espinha dorsal vulcânica que liga o centro à caldeira das Sete Cidades.",
+            isAccommodation: true,
+            lat: 37.75280,
+            lng: -25.67650
+          },
+          {
+            id: "d2s2",
+            time: "09:30",
+            title: "Miradouro do Pico do Carvão & Lagoa do Canário",
+            desc: "Vista panorâmica sobre ambas as costas da ilha e entrada na mata da Lagoa do Canário.",
+            lat: 37.83624,
+            lng: -25.76308
+          },
+          {
+            id: "d2s3",
+            time: "10:15 – 11:30",
+            title: "Miradouro da Boca do Inferno (Grota do Inferno)",
+            desc: "Caminhada curta até ao miradouro mais icónico de São Miguel sobre as lagoas de Santiago, Rasa e Sete Cidades.",
+            lat: 37.84289,
+            lng: -25.76359
+          },
+          {
+            id: "d2s4",
+            time: "11:45",
+            title: "Miradouro da Vista do Rei & Monte Palace",
+            desc: "Contemplação clássica sobre as lagoas Azul e Verde junto às ruínas do histórico Hotel Monte Palace.",
+            lat: 37.83918,
+            lng: -25.79484
+          },
+          {
+            id: "d2s5",
+            time: "12:15",
+            title: "Descida à Vila · Miradouro Lagoa de Santiago",
+            desc: "Descida para o interior da caldeira com paragem junto à Lagoa de Santiago (cratera secundária verde-esmeralda).",
+            lat: 37.85398,
+            lng: -25.77369
+          },
+          {
+            id: "d2s6",
+            time: "13:00 – 14:30",
+            title: "Almoço na Vila das Sete Cidades",
+            desc: "Almoço no coração da freguesia das Sete Cidades.",
+            lat: 37.86281,
+            lng: -25.79356
+          },
+          {
+            id: "d2s7",
+            time: "14:30 – 16:00",
+            title: "Passeio nas Margens da Lagoa Azul e Verde",
+            desc: "Caminhada tranquila junto à ponte que divide as duas lagoas e visita à Igreja de São Nicolau.",
+            lat: 37.85500,
+            lng: -25.78639
+          },
+          {
+            id: "d2s8",
+            time: "16:00 – 17:30",
+            title: "Plantação de Ananases (Fajã de Baixo)",
+            desc: "Visita às estufas de vidro tradicionais aquecidas pelo método do fumo (atividade coberta ideal para o fim de tarde).",
+            lat: 37.76325,
+            lng: -25.64131
+          },
+          {
+            id: "d2s9",
+            time: "18:00",
+            title: "Regresso ao Alojamento",
+            desc: "Regresso à Quinta da Paz para jantar e descanso.",
+            isAccommodation: true,
+            lat: 37.75280,
+            lng: -25.67650
+          }
+        ]
+      },
+      {
+        id: 3,
+        shortTitle: "Dia 3",
+        dateLabel: "2 Dez",
+        fullDate: "Quarta, 2 de Dezembro de 2026",
+        title: "Entre Vulcões e o Oceano",
+        subtitle: "Lagoa do Fogo, Caldeira Velha e Ribeira Grande",
+        distance: "67 km",
+        driveTime: "1h 20m",
+        color: "#D97706",
+        clothing: "Fato de banho escuro (água férrea), toalha, calçado confortável e impermeável.",
+        climate: "Altitude ~950m na Barrosa com vento forte; ameno na costa norte.",
+        groupNote: "Sugestão gastronómica: Associação Agrícola de São Miguel na Ribeira Grande (bife regional). Verificar bilhetes horários para a Caldeira Velha.",
+        steps: [
+          {
+            id: "d3s1",
+            time: "09:00",
+            title: "Saída para a Lagoa do Fogo (EN5-2A)",
+            desc: "Subida panorâmica pela encosta sul do maciço vulcânico de Água de Pau.",
+            lat: 37.76384,
+            lng: -25.49507
+          },
+          {
+            id: "d3s2",
+            time: "09:30 – 10:30",
+            title: "Miradouros da Lagoa do Fogo e da Barrosa",
+            desc: "Vistas selvagens sobre a lagoa intocada e panorama simultâneo sobre as costas norte e sul da ilha.",
+            lat: 37.77012,
+            lng: -25.48789
+          },
+          {
+            id: "d3s3",
+            time: "10:45 – 12:15",
+            title: "Caldeira Velha (Monumento Natural)",
+            desc: "Visita e banhos relaxantes nas piscinas termais naturais rodeadas por fetos arbóreos.",
+            lat: 37.78720,
+            lng: -25.49988
+          },
+          {
+            id: "d3s4",
+            time: "12:30 – 14:30",
+            title: "Almoço na Ribeira Grande (Associação Agrícola)",
+            desc: "Almoço de grupo para degustar a famosa carne açoriana na icónica Associação Agrícola de São Miguel.",
+            lat: 37.80868,
+            lng: -25.56513
+          },
+          {
+            id: "d3s5",
+            time: "14:30 – 16:00",
+            title: "Centro Histórico & Praia de Santa Bárbara",
+            desc: "Passeio pela arquitetura basáltica da Ribeira Grande e paragem no areal de areia escura famoso pelo surf.",
+            lat: 37.81889,
+            lng: -25.54169
+          },
+          {
+            id: "d3s6",
+            time: "16:15",
+            title: "Miradouro de Santa Iria",
+            desc: "Panorâmica ampla sobre as falésias recortadas da costa norte ao fim da tarde.",
+            lat: 37.82292,
+            lng: -25.46264
+          },
+          {
+            id: "d3s7",
+            time: "17:00",
+            title: "Regresso a Ponta Delgada",
+            desc: "Regresso ao alojamento pela via rápida, jantar e descanso.",
+            isAccommodation: true,
+            lat: 37.75280,
+            lng: -25.67650
+          }
+        ]
+      },
+      {
+        id: 4,
+        shortTitle: "Dia 4",
+        dateLabel: "3 Dez",
+        fullDate: "Quinta, 3 de Dezembro de 2026",
+        title: "A Grande Rota Circular",
+        subtitle: "Chá Gorreana, Nordeste, Furnas e Terra Nostra",
+        distance: "149 km",
+        driveTime: "3h 00m",
+        color: "#7C3AED",
+        clothing: "Fato de banho escuro (água termal férrea amarelada no Terra Nostra) e roupa em camadas.",
+        climate: "O dia mais longo da viagem. Variável entre o Nordeste e o vale das Furnas.",
+        groupNote: "Cozido das Furnas reservado para o 2º turno (14h30) — para 9 pessoas, 5 a 6 doses chegam perfeitamente. Banho termal no Parque Terra Nostra às 16h00.",
+        steps: [
+          {
+            id: "d4s1",
+            time: "08:30",
+            title: "Saída de Ponta Delgada (Via Rápida Norte)",
+            desc: "Partida pontual rumo ao extremo leste da ilha para a grande volta circular.",
+            isAccommodation: true,
+            lat: 37.75280,
+            lng: -25.67650
+          },
+          {
+            id: "d4s2",
+            time: "09:15 – 10:00",
+            title: "Fábrica de Chá Gorreana",
+            desc: "Visita à mais antiga plantação de chá da Europa (fundada em 1883), maquinaria histórica e prova de chá.",
+            lat: 37.81807,
+            lng: -25.40231
+          },
+          {
+            id: "d4s3",
+            time: "10:30 – 11:30",
+            title: "Parque Natural da Ribeira dos Caldeirões",
+            desc: "Cascatas, moinhos de água centenários e jardins exuberantes no concelho do Nordeste.",
+            lat: 37.84168,
+            lng: -25.26699
+          },
+          {
+            id: "d4s4",
+            time: "12:00",
+            title: "Vila do Nordeste & Ponta do Sossego / Madrugada",
+            desc: "Passagem pela Ponte dos Sete Arcos e paragem nos miradouros floridos sobre as falésias do Atlântico.",
+            lat: 37.79924,
+            lng: -25.14588
+          },
+          {
+            id: "d4s5",
+            time: "13:30 – 14:30",
+            title: "Miradouro do Pico do Ferro & Fumarolas",
+            desc: "Vista superior da Lagoa das Furnas com luz natural e visita às caldeiras borbulhantes na vila.",
+            lat: 37.77201,
+            lng: -25.33412
+          },
+          {
+            id: "d4s6",
+            time: "14:30 – 16:00",
+            title: "Almoço Cozido das Furnas (Tony's / Vale das Furnas)",
+            desc: "Tradicional Cozido cozinhado no calor vulcânico da terra (2º turno das 14h30).",
+            lat: 37.77352,
+            lng: -25.31118
+          },
+          {
+            id: "d4s7",
+            time: "16:00 – 18:00",
+            title: "Parque Terra Nostra (Jardim & Tanque Termal)",
+            desc: "Passeio pelo jardim botânico romântico e banho na piscina termal de água férrea a ~38°C.",
+            lat: 37.77251,
+            lng: -25.31557
+          },
+          {
+            id: "d4s8",
+            time: "18:00 – 19:30",
+            title: "Regresso pela Costa Sul (Vila Franca do Campo)",
+            desc: "Regresso a Ponta Delgada passando pela primeira capital da ilha, Vila Franca do Campo.",
+            lat: 37.71573,
+            lng: -25.43451
+          },
+          {
+            id: "d4s9",
+            time: "19:30 – 21:00",
+            title: "Jantar de Despedida",
+            desc: "Jantar de convívio e celebração da missão Paralelo 38.",
+            lat: 37.73972,
+            lng: -25.66843
+          }
+        ]
+      },
+      {
+        id: 5,
+        shortTitle: "Dia 5",
+        dateLabel: "4 Dez",
+        fullDate: "Sexta, 4 de Dezembro de 2026",
+        title: "Até Breve, São Miguel",
+        subtitle: "Mercado da Graça, Lembranças e Regresso",
+        distance: "15 km",
+        driveTime: "~45m",
+        color: "#0EA5E9",
+        clothing: "Roupa prática de viagem e casaco leve para o voo.",
+        climate: "Manhã fresca em Ponta Delgada.",
+        groupNote: "Antes de sair do alojamento: verificar quartos, tomadas, casas de banho e frigorífico. No aeroporto: atestar depósito e fotografar entrega da viatura.",
+        steps: [
+          {
+            id: "d5s1",
+            time: "09:00 – 09:30",
+            title: "Check-out do Alojamento (Quinta da Paz)",
+            desc: "Conferência de bagagens, chaves e saída definitiva do alojamento.",
+            isAccommodation: true,
+            lat: 37.75280,
+            lng: -25.67650
+          },
+          {
+            id: "d5s2",
+            time: "09:30 – 11:30",
+            title: "Portas da Cidade, Igreja Matriz & Mercado da Graça",
+            desc: "Passeio final pelo centro histórico e compras regionais (queijos curados, bolos lêvedos, ananás e licores).",
+            lat: 37.74145,
+            lng: -25.66560
+          },
+          {
+            id: "d5s3",
+            time: "11:30 – 12:30",
+            title: "Almoço Ligeiro em Ponta Delgada",
+            desc: "Última refeição ligeira antes da deslocação para o aeroporto.",
+            lat: 37.73945,
+            lng: -25.66624
+          },
+          {
+            id: "d5s4",
+            time: "12:30",
+            title: "Aeroporto João Paulo II (Entrega Viatura & Embarque)",
+            desc: "Abastecimento de combustível, entrega da viatura de 9 lugares na rent-a-car e embarque.",
+            lat: 37.74971,
+            lng: -25.71019
+          }
+        ]
+      }
+    ];
+
+    // Weather forecast for Nov 30 - Dec 4, 2026 in São Miguel (offline baseline + live Open-Meteo updater)
+    let WEATHER_DATA = [
+      {
+        date: "Seg, 30 Nov",
+        dayTag: "Dia 1 · Costa Oeste",
+        icon: "⛅",
+        cond: "Nublado com abertas",
+        max: 16,
+        min: 13,
+        rainProb: 50,
+        wind: "21 km/h (SW)",
+        humidity: "90%",
+        advice: "Boa visibilidade à tarde para os Mosteiros; leve corta-vento e toalha para a Ferraria."
+      },
+      {
+        date: "Ter, 1 Dez",
+        dayTag: "Dia 2 · Sete Cidades",
+        icon: "🌧️",
+        cond: "Chuva e aguaceiros",
+        max: 15,
+        min: 13,
+        rainProb: 75,
+        wind: "23 km/h (W)",
+        humidity: "97%",
+        advice: "Neblina provável nas Cumeeiras. Leve impermeável e aproveite a Plantação de Ananases (estufas cobertas) às 16h."
+      },
+      {
+        date: "Qua, 2 Dez",
+        dayTag: "Dia 3 · Lagoa do Fogo",
+        icon: "☁️",
+        cond: "Muito nublado",
+        max: 16,
+        min: 13,
+        rainProb: 25,
+        wind: "12 km/h (SE)",
+        humidity: "90%",
+        advice: "Excelente janela com pouco vento (12 km/h) e baixa chuva (25%) para subir à Lagoa do Fogo e Caldeira Velha!"
+      },
+      {
+        date: "Qui, 3 Dez",
+        dayTag: "Dia 4 · Nordeste & Furnas",
+        icon: "🌦️",
+        cond: "Aguaceiros fracos",
+        max: 16,
+        min: 13,
+        rainProb: 55,
+        wind: "10 km/h (S)",
+        humidity: "87%",
+        advice: "Vento fraco e temperatura amena. Ideal para o Cozido e banho quente no Parque Terra Nostra."
+      },
+      {
+        date: "Sex, 4 Dez",
+        dayTag: "Dia 5 · Ponta Delgada",
+        icon: "🌧️",
+        cond: "Períodos de chuva",
+        max: 15,
+        min: 14,
+        rainProb: 75,
+        wind: "12 km/h (SE)",
+        humidity: "93%",
+        advice: "Manhã húmida no centro de Ponta Delgada; o Mercado da Graça é coberto para as compras finais."
+      }
+    ];
+
+    const DEFAULT_CHECKLIST = [
+      "Cartão de Cidadão / Passaporte e Cartões de Embarque",
+      "Cartão Europeu de Seguro de Doença & Seguro de Viagem",
+      "Carta de Condução (condutores da viatura de 9 lugares)",
+      "Casaco impermeável corta-vento + roupa em camadas",
+      "Calçado fechado antiderrapante para miradouros",
+      "Fato de banho escuro + toalha (Ferraria, Caldeira Velha, Terra Nostra)",
+      "Powerbanks carregados + cabos USB múltiplos para a carrinha",
+      "Fotografar viatura de 9 lugares (exterior, km, combustível) no levantamento",
+      "Confirmar reserva Cozido das Furnas (9 pessoas · 14h30)",
+      "Atestar depósito antes da devolução no Aeroporto PDL"
+    ];
+
+    // State Management
+    let state = {
+      accom: JSON.parse(localStorage.getItem('p38_accom')) || { ...DEFAULT_ACCOM },
+      selectedDay: parseInt(localStorage.getItem('p38_day')) || 1,
+      completedSteps: JSON.parse(localStorage.getItem('p38_steps')) || {},
+      checklist: JSON.parse(localStorage.getItem('p38_chk')) || {},
+      bookingNotes: localStorage.getItem('p38_notes') || "",
+      expenses: JSON.parse(localStorage.getItem('p38_exp')) || [],
+      theme: localStorage.getItem('p38_theme') || "light"
+    };
+
+    function saveState() {
+      localStorage.setItem('p38_accom', JSON.stringify(state.accom));
+      localStorage.setItem('p38_day', state.selectedDay);
+      localStorage.setItem('p38_steps', JSON.stringify(state.completedSteps));
+      localStorage.setItem('p38_chk', JSON.stringify(state.checklist));
+      localStorage.setItem('p38_notes', state.bookingNotes);
+      localStorage.setItem('p38_exp', JSON.stringify(state.expenses));
+      localStorage.setItem('p38_theme', state.theme);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    // Navigation URL Builders (Waze & Google Maps)
+    function getWazeUrl(lat, lng) {
+      return `https://www.waze.com/ul?ll=${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}&navigate=yes`;
+    }
+    function getGmapsUrl(lat, lng) {
+      return `https://www.google.com/maps/dir/?api=1&destination=${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}&travelmode=driving`;
+    }
+
+    function renderNavButtons(lat, lng, compact = false) {
+      const wLabel = compact ? "Waze" : "🚗 Waze";
+      const gLabel = compact ? "Maps" : "🗺️ Google Maps";
+      return `
+        <a href="${getWazeUrl(lat, lng)}" target="_blank" rel="noopener" class="nav-pill btn-waze">${wLabel}</a>
+        <a href="${getGmapsUrl(lat, lng)}" target="_blank" rel="noopener" class="nav-pill btn-gmaps">${gLabel}</a>
+      `;
+    }
+
+    // Theme
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', state.theme);
+    }
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveState();
+    });
+
+    // Accommodation Header & Sync with Itinerary
+    function syncAccommodationUI() {
+      const { name, address, lat, lng } = state.accom;
+      document.getElementById('bannerAccomName').textContent = `${name} · ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      document.getElementById('bannerAccomBtns').innerHTML = renderNavButtons(lat, lng, true);
+      document.getElementById('settingsNavTest').innerHTML = renderNavButtons(lat, lng, false);
+
+      // Update accommodation steps dynamically
+      TRIP_DAYS.forEach(d => {
+        d.steps.forEach(s => {
+          if (s.isAccommodation) {
+            s.lat = lat;
+            s.lng = lng;
+          }
+        });
+      });
+    }
+
+    // Tab Switching
+    let mapInstance = null;
+    let mapLayerGroup = null;
+    let currentMapFilter = 'all';
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+      document.getElementById(`view-${tabName}`).classList.add('active');
+      const btn = document.querySelector(`.nav-item[data-tab="${tabName}"]`);
+      if (btn) btn.classList.add('active');
+
+      if (tabName === 'map') {
+        setTimeout(() => {
+          initOrUpdateMap();
+        }, 80);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Render Itinerary
+    function renderItinerary() {
+      const tabsEl = document.getElementById('dayTabs');
+      tabsEl.innerHTML = TRIP_DAYS.map(d => `
+        <button class="day-tab ${d.id === state.selectedDay ? 'active' : ''}" onclick="selectDay(${d.id})">
+          <span class="d-num">${d.shortTitle}</span>
+          <span class="d-date">${d.dateLabel}</span>
+        </button>
+      `).join('');
+
+      const day = TRIP_DAYS.find(d => d.id === state.selectedDay) || TRIP_DAYS[0];
+      const contentEl = document.getElementById('dayContent');
+
+      const stepsHtml = day.steps.map(s => {
+        const isDone = !!state.completedSteps[s.id];
+        const titleDisplay = s.isAccommodation ? `${s.title} (${state.accom.name})` : s.title;
+        return `
+          <div class="timeline-item ${isDone ? 'done' : ''}">
+            <div class="check-wrap">
+              <input type="checkbox" class="step-check" ${isDone ? 'checked' : ''} onchange="toggleStep('${s.id}')" />
+            </div>
+            <div class="t-body">
+              <div class="t-top">
+                <span class="t-time">🕒 ${s.time}</span>
+                <span style="font-size:11px;color:var(--text-muted);">${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}</span>
+              </div>
+              <div class="t-title">${titleDisplay}</div>
+              <p class="t-desc">${s.desc}</p>
+              <div class="t-actions">
+                ${renderNavButtons(s.lat, s.lng, false)}
+                <button class="nav-pill btn-outline" onclick="focusPointOnMap(${day.id}, ${s.lat}, ${s.lng})">📍 Ver no Mapa</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      contentEl.innerHTML = `
+        <div class="card day-hero">
+          <div class="day-hero-badge">${day.fullDate}</div>
+          <h2>${day.shortTitle} · ${day.title}</h2>
+          <p>${day.subtitle}</p>
+          <div class="stats-row">
+            <span class="stat-chip">🛣️ ${day.distance}</span>
+            <span class="stat-chip">⏱️ Condução: ${day.driveTime}</span>
+            <button class="stat-chip" style="border:1px solid rgba(255,255,255,0.3);color:#fff;cursor:pointer;" onclick="viewDayOnMap(${day.id})">🗺️ Traçado Dia ${day.id}</button>
+          </div>
+        </div>
+
+        <div class="note-box">
+          <strong>📌 Nota Operacional:</strong> ${day.groupNote}
+        </div>
+
+        ${stepsHtml}
+
+        <div class="card">
+          <strong style="font-size:13px;">🎒 Informações Práticas do ${day.shortTitle}</strong>
+          <div class="info-grid">
+            <div class="info-box"><strong>👕 Vestuário</strong>${day.clothing}</div>
+            <div class="info-box"><strong>🌦️ Clima Local</strong>${day.climate}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectDay(dayId) {
+      state.selectedDay = dayId;
+      saveState();
+      renderItinerary();
+    }
+
+    function toggleStep(stepId) {
+      state.completedSteps[stepId] = !state.completedSteps[stepId];
+      saveState();
+      renderItinerary();
+    }
+
+    function viewDayOnMap(dayId) {
+      currentMapFilter = String(dayId);
+      switchTab('map');
+    }
+
+    function focusPointOnMap(dayId, lat, lng) {
+      currentMapFilter = String(dayId);
+      switchTab('map');
+      setTimeout(() => {
+        if (mapInstance) {
+          mapInstance.setView([lat, lng], 14);
+        }
+      }, 250);
+    }
+
+    // Interactive Leaflet Map + Waze/Google Maps Points
+    function initOrUpdateMap() {
+      if (!mapInstance) {
+        mapInstance = L.map('map').setView([37.785, -25.50], 10);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap'
+        }).addTo(mapInstance);
+        mapLayerGroup = L.layerGroup().addTo(mapInstance);
+      }
+      mapInstance.invalidateSize();
+      renderMapFilters();
+      renderMapContent();
+    }
+
+    function renderMapFilters() {
+      const filters = [
+        { id: 'all', label: 'Todos (5 Dias)' },
+        ...TRIP_DAYS.map(d => ({ id: String(d.id), label: `${d.shortTitle} (${d.dateLabel})` }))
+      ];
+      document.getElementById('mapFilters').innerHTML = filters.map(f => `
+        <button class="filter-chip ${currentMapFilter === f.id ? 'active' : ''}" onclick="setMapFilter('${f.id}')">${f.label}</button>
+      `).join('');
+    }
+
+    function setMapFilter(fId) {
+      currentMapFilter = fId;
+      renderMapFilters();
+      renderMapContent();
+    }
+
+    function renderMapContent() {
+      if (!mapLayerGroup) return;
+      mapLayerGroup.clearLayers();
+
+      const bounds = [];
+      const poiItems = [];
+
+      // Always add Accommodation marker
+      const accomIcon = L.divIcon({
+        className: '',
+        html: `<div style="background:#D4AF37;color:#081C34;font-weight:900;font-size:12px;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2.5px solid #081C34;box-shadow:0 2px 6px rgba(0,0,0,0.4);">🏡</div>`,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15]
+      });
+      const accomMarker = L.marker([state.accom.lat, state.accom.lng], { icon: accomIcon }).addTo(mapLayerGroup);
+      accomMarker.bindPopup(`
+        <strong>🏡 ${state.accom.name}</strong><br>
+        <small>${state.accom.address}</small><br><br>
+        <a href="${getWazeUrl(state.accom.lat, state.accom.lng)}" target="_blank" style="color:#0284C7;font-weight:bold;">🚗 Abrir no Waze</a> ·
+        <a href="${getGmapsUrl(state.accom.lat, state.accom.lng)}" target="_blank" style="color:#1A73E8;font-weight:bold;">🗺️ Google Maps</a>
+      `);
+      bounds.push([state.accom.lat, state.accom.lng]);
+
+      const daysToShow = currentMapFilter === 'all'
+        ? TRIP_DAYS
+        : TRIP_DAYS.filter(d => String(d.id) === currentMapFilter);
+
+      daysToShow.forEach(day => {
+        const routeKey = `Dia ${day.id}`;
+        if (KML_ROUTES[routeKey]) {
+          L.polyline(KML_ROUTES[routeKey], {
+            color: day.color,
+            weight: 4,
+            opacity: 0.85
+          }).addTo(mapLayerGroup);
+        }
+
+        day.steps.forEach((s, idx) => {
+          if (s.isAccommodation) return;
+          const pinIcon = L.divIcon({
+            className: '',
+            html: `<div style="background:${day.color};color:#fff;font-weight:800;font-size:11px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,0.35);">${idx + 1}</div>`,
+            iconSize: [24, 24],
+            iconAnchor: [12, 12]
+          });
+          const m = L.marker([s.lat, s.lng], { icon: pinIcon }).addTo(mapLayerGroup);
+          m.bindPopup(`
+            <strong>${day.shortTitle} · ${s.title}</strong><br>
+            <small>🕒 ${s.time}</small><br><br>
+            <a href="${getWazeUrl(s.lat, s.lng)}" target="_blank" style="color:#0284C7;font-weight:bold;">🚗 Navegar no Waze</a><br>
+            <a href="${getGmapsUrl(s.lat, s.lng)}" target="_blank" style="color:#1A73E8;font-weight:bold;">🗺️ Navegar no Google Maps</a>
+          `);
+          bounds.push([s.lat, s.lng]);
+          poiItems.push({ day, step: s });
+        });
+      });
+
+      if (bounds.length > 1) {
+        mapInstance.fitBounds(bounds, { padding: [26, 26] });
+      }
+
+      // Render POI List below map
+      document.getElementById('poiCount').textContent = `${poiItems.length + 1} locais`;
+      const accomCard = `
+        <div class="poi-card" style="border-left:4px solid var(--gold);">
+          <div>
+            <span style="font-size:11px;font-weight:800;color:var(--teal);">🏡 ALOJAMENTO BASE</span>
+            <div style="font-weight:800;font-size:14.5px;">${state.accom.name}</div>
+            <div style="font-size:12px;color:var(--text-muted);">${state.accom.address} (${state.accom.lat.toFixed(5)}, ${state.accom.lng.toFixed(5)})</div>
+          </div>
+          <div class="t-actions">
+            ${renderNavButtons(state.accom.lat, state.accom.lng, false)}
+          </div>
+        </div>
+      `;
+
+      const listHtml = poiItems.map(({ day, step }) => `
+        <div class="poi-card" style="border-left:4px solid ${day.color};">
+          <div>
+            <span style="font-size:11px;font-weight:800;color:${day.color};">${day.shortTitle} (${day.dateLabel}) · ${step.time}</span>
+            <div style="font-weight:700;font-size:14px;">${step.title}</div>
+            <div style="font-size:12px;color:var(--text-muted);">${step.desc}</div>
+          </div>
+          <div class="t-actions">
+            ${renderNavButtons(step.lat, step.lng, false)}
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('poiList').innerHTML = accomCard + listHtml;
+    }
+
+    // Weather Rendering & Live Refresh
+    function renderWeather() {
+      document.getElementById('weatherList').innerHTML = WEATHER_DATA.map(w => `
+        <div class="card">
+          <div class="weather-card">
+            <div>
+              <div style="font-size:11px;font-weight:800;color:var(--teal);text-transform:uppercase;">${w.dayTag}</div>
+              <div style="font-size:16px;font-weight:800;">${w.date}</div>
+              <div style="font-size:13px;color:var(--text-muted);">${w.cond}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:30px;line-height:1;">${w.icon}</div>
+              <div class="w-temp">${w.max}° <span style="font-size:15px;font-weight:600;color:var(--text-muted);">/ ${w.min}°</span></div>
+            </div>
+          </div>
+          <div class="w-meta">
+            <span>💧 Chuva: <strong>${w.rainProb}%</strong></span>
+            <span>💨 Vento: <strong>${w.wind}</strong></span>
+            <span>💦 Humidade: <strong>${w.humidity}</strong></span>
+          </div>
+          <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:12.5px;">
+            🧭 ${w.advice}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function refreshLiveWeather() {
+      const statusEl = document.getElementById('weatherStatus');
+      statusEl.textContent = "A contactar serviço meteorológico para São Miguel...";
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${state.accom.lat}&longitude=${state.accom.lng}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=Atlantic%2FAzores`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Offline");
+        const data = await res.json();
+        if (data && data.daily && data.daily.time) {
+          data.daily.time.slice(0, 5).forEach((dt, i) => {
+            if (WEATHER_DATA[i]) {
+              WEATHER_DATA[i].max = Math.round(data.daily.temperature_2m_max[i]);
+              WEATHER_DATA[i].min = Math.round(data.daily.temperature_2m_min[i]);
+              WEATHER_DATA[i].rainProb = data.daily.precipitation_probability_max[i] ?? WEATHER_DATA[i].rainProb;
+              WEATHER_DATA[i].wind = `${Math.round(data.daily.wind_speed_10m_max[i])} km/h`;
+            }
+          });
+          renderWeather();
+          statusEl.textContent = "Atualizado em tempo real com sucesso!";
+          showToast("Meteorologia atualizada!");
+        }
+      } catch (e) {
+        statusEl.textContent = "Modo Offline: a exibir previsão guardada para São Miguel.";
+        showToast("Sem ligação: previsão offline ativa.");
+      }
+    }
+
+    // Logbook & Checklist
+    function renderLogbook() {
+      const container = document.getElementById('checklistContainer');
+      let doneCount = 0;
+      container.innerHTML = DEFAULT_CHECKLIST.map((item, idx) => {
+        const checked = !!state.checklist[idx];
+        if (checked) doneCount++;
+        return `
+          <label class="chk-row">
+            <input type="checkbox" class="step-check" ${checked ? 'checked' : ''} onchange="toggleChecklist(${idx})" />
+            <span style="${checked ? 'text-decoration:line-through;opacity:0.6;' : ''}">${item}</span>
+          </label>
+        `;
+      }).join('');
+
+      document.getElementById('chkCounter').textContent = `${doneCount}/${DEFAULT_CHECKLIST.length}`;
+      document.getElementById('chkProgress').style.width = `${(doneCount / DEFAULT_CHECKLIST.length) * 100}%`;
+
+      const notesEl = document.getElementById('bookingNotes');
+      notesEl.value = state.bookingNotes;
+      notesEl.oninput = (e) => {
+        state.bookingNotes = e.target.value;
+        saveState();
+      };
+
+      renderExpenses();
+    }
+
+    function toggleChecklist(idx) {
+      state.checklist[idx] = !state.checklist[idx];
+      saveState();
+      renderLogbook();
+    }
+
+    function addExpense() {
+      const desc = document.getElementById('expDesc').value.trim();
+      const val = parseFloat(document.getElementById('expVal').value);
+      if (!desc || isNaN(val) || val <= 0) {
+        showToast("Indique a descrição e o valor (€).");
+        return;
+      }
+      state.expenses.push({ desc, val });
+      document.getElementById('expDesc').value = "";
+      document.getElementById('expVal').value = "";
+      saveState();
+      renderExpenses();
+    }
+
+    function removeExpense(idx) {
+      state.expenses.splice(idx, 1);
+      saveState();
+      renderExpenses();
+    }
+
+    function renderExpenses() {
+      const listEl = document.getElementById('expenseList');
+      let total = 0;
+      listEl.innerHTML = state.expenses.map((e, i) => {
+        total += e.val;
+        return `
+          <div class="chk-row" style="justify-content:space-between;">
+            <span>${e.desc}</span>
+            <span><strong>${e.val.toFixed(2)} €</strong> <button onclick="removeExpense(${i})" style="background:none;border:none;color:var(--danger);font-weight:bold;cursor:pointer;margin-left:6px;">✕</button></span>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('expTotal').textContent = `${total.toFixed(2)} €`;
+      document.getElementById('expPerPerson').textContent = `${(total / 9).toFixed(2)} €`;
+    }
+
+    // Settings (Quinta da Paz Address & GPS Coordinates)
+    function loadSettingsForm() {
+      document.getElementById('setAccomName').value = state.accom.name;
+      document.getElementById('setAccomAddress').value = state.accom.address;
+      document.getElementById('setAccomLat').value = state.accom.lat;
+      document.getElementById('setAccomLng').value = state.accom.lng;
+    }
+
+    function parseQuickCoords(raw) {
+      const match = raw.match(/(-?\d(1, 2)\.\d+)\s*[,;\s]+\s*(-?\d(1, 3)\.\d+)/);
+      if (match) {
+        document.getElementById('setAccomLat').value = parseFloat(match[1]).toFixed(6);
+        document.getElementById('setAccomLng').value = parseFloat(match[2]).toFixed(6);
+        showToast("Coordenadas detetadas!");
+      }
+    }
+
+    function useCurrentGPS() {
+      if (!navigator.geolocation) {
+        showToast("GPS não suportado neste navegador.");
+        return;
+      }
+      showToast("A obter coordenadas GPS...");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          document.getElementById('setAccomLat').value = pos.coords.latitude.toFixed(6);
+          document.getElementById('setAccomLng').value = pos.coords.longitude.toFixed(6);
+          showToast("Localização atual preenchida!");
+        },
+        () => showToast("Não foi possível obter o GPS. Verifique permissões."),
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    function saveAccomSettings() {
+      const name = document.getElementById('setAccomName').value.trim() || "Quinta da Paz";
+      const address = document.getElementById('setAccomAddress').value.trim() || "Quinta da Paz, São Miguel, Açores";
+      const lat = parseFloat(document.getElementById('setAccomLat').value);
+      const lng = parseFloat(document.getElementById('setAccomLng').value);
+
+      if (isNaN(lat) || isNaN(lng) || lat < 36 || lat > 40 || lng < -32 || lng > -24) {
+        showToast("Insira coordenadas válidas nos Açores (ex: 37.7528, -25.6765).");
+        return;
+      }
+
+      state.accom = { name, address, lat, lng };
+      saveState();
+      syncAccommodationUI();
+      renderItinerary();
+      if (mapInstance) renderMapContent();
+      showToast("Alojamento Quinta da Paz guardado!");
+    }
+
+    function searchAccomOnMap() {
+      saveAccomSettings();
+      focusPointOnMap('all', state.accom.lat, state.accom.lng);
+    }
+
+    function resetAllData() {
+      if (confirm("Repor todas as configurações e marcações para os valores iniciais?")) {
+        localStorage.clear();
+        location.reload();
+      }
+    }
+
+    // Service Worker Registration
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // Initialize App
+    applyTheme();
+    syncAccommodationUI();
+    loadSettingsForm();
+    renderItinerary();
+    renderWeather();
+    renderLogbook();
+  </script>
+</body>
+</html>
