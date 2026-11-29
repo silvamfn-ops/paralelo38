@@ -1,9 +1,11 @@
-const CACHE_NAME = 'paralelo38-acores-v1';
+const CACHE_NAME = 'paralelo38-acores-v2';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon.svg',
+  './logo-patch.png',
+  './icon-192.png',
+  './icon-512.png',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
 ];
